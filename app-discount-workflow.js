@@ -97,14 +97,30 @@
       </div>
       <div class="field span-2 ${prefix}-discount-summary">
         <div class="pill-row">
-          <span class="ghost-pill">Subtotale: ${money(summary.subtotal)}</span>
-          <span class="ghost-pill">Sconto: - ${money(summary.discountAmount)}</span>
-          ${includeVat ? `<span class="ghost-pill">IVA 22%: ${money(summary.vatAmount)}</span>` : ""}
-          <strong class="ghost-pill">Totale: ${money(summary.total)}</strong>
+          <span class="ghost-pill" data-financial-summary="subtotal">Subtotale: ${money(summary.subtotal)}</span>
+          <span class="ghost-pill" data-financial-summary="discount">Sconto: - ${money(summary.discountAmount)}</span>
+          ${includeVat ? `<span class="ghost-pill" data-financial-summary="vat">IVA 22%: ${money(summary.vatAmount)}</span>` : ""}
+          <strong class="ghost-pill" data-financial-summary="total">Totale: ${money(summary.total)}</strong>
         </div>
       </div>
     `;
   }
+
+  window.mmsRefreshQuoteFinancialSummary = function refreshQuoteFinancialSummary(view) {
+    const summary = view?.querySelector(".quote-discount-summary");
+    if (!summary) return;
+    const values = quoteFinancials();
+    const labels = {
+      subtotal: `Subtotale: ${money(values.subtotal)}`,
+      discount: `Sconto: - ${money(values.discountAmount)}`,
+      vat: `IVA 22%: ${money(values.vatAmount)}`,
+      total: `Totale: ${money(values.total)}`,
+    };
+    for (const [field, label] of Object.entries(labels)) {
+      const node = summary.querySelector(`[data-financial-summary="${field}"]`);
+      if (node) node.textContent = label;
+    }
+  };
 
   let loadedQuoteDiscountId = "";
 

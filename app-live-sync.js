@@ -33,18 +33,7 @@
   function refreshMaterialChoices() {
     // Update existing selectors in place; text fields and the draft stay intact.
     const items = Array.isArray(appData.inventory) ? appData.inventory : [];
-    const quoteSelects = document.querySelectorAll("[data-quote-inventory-pick]");
-    quoteSelects.forEach((select) => {
-      const known = new Set(Array.from(select.options).map((option) => option.value));
-      const fragment = document.createDocumentFragment();
-      items.forEach((item) => {
-        const value = String(item.id || item.sku || item.name || "");
-        if (!value || known.has(value)) return;
-        const option = new Option(`${item.item_type === "articolo" ? "Articolo" : "Materiale"}: ${item.name || item.product || "Elemento"} (${item.mms_code || item.sku || ""}) - prezzo ${item.retail_price ?? ""}`, value);
-        fragment.appendChild(option);
-      });
-      select.appendChild(fragment);
-    });
+    window.mmsRefreshQuoteInventoryChoices?.();
     document.querySelectorAll('[data-order-detail-material-field="inventory_item_id"]').forEach((select) => {
       const known = new Set(Array.from(select.options).map((option) => option.value));
       items.forEach((item) => {
