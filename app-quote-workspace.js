@@ -179,7 +179,7 @@ function renderQuoteArticle(article, articleIndex) {
             <p>Nome articolo, quantita', costo e materiali collegati al magazzino.</p>
           </div>
           <div class="pill-row">
-            <div class="ghost-pill">Totale: ${quoteMoney(quoteArticleTotal(article))}</div>
+            <div class="ghost-pill" data-quote-article-total>Totale: ${quoteMoney(quoteArticleTotal(article))}</div>
             <button class="mini-btn" data-quote-remove-article="${articleIndex}" type="button">Rimuovi articolo</button>
           </div>
         </div>
@@ -233,7 +233,7 @@ renderNewOrder = function renderQuote() {
           <p>Crea il preventivo prima dell'ordine operativo. I task verranno gestiti solo dopo accettazione del cliente.</p>
         </div>
         <div class="screen-actions">
-          <div class="ghost-pill">Totale: ${quoteMoney(quoteGrandTotal())}</div>
+          <div class="ghost-pill" data-quote-grand-total>Totale: ${quoteMoney(quoteGrandTotal())}</div>
           <button class="mini-btn" data-quote-add-article type="button">+ Articolo</button>
           <button class="action-pill" data-action="save-quote" type="button">${appState.busy ? "Salvataggio..." : "Salva preventivo"}</button>
         </div>
