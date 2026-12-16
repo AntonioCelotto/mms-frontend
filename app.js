@@ -449,11 +449,10 @@ async function refreshBootstrap() {
     throw new Error("Bootstrap non disponibile");
   }
   const payload = await response.json();
-  if (payload && payload.orders && payload.orders.length) {
-    appData = { ...fallbackAppData, ...payload };
-    if (!appData.orders.some((order) => order.id === appState.selectedOrderId)) {
-      appState.selectedOrderId = appData.orders[0].id;
-    }
+  if (!Array.isArray(payload?.orders)) throw new Error("Archivio ordini non valido");
+  appData = { ...fallbackAppData, ...payload };
+  if (!appData.orders.some((order) => String(order.id) === String(appState.selectedOrderId))) {
+    appState.selectedOrderId = appData.orders[0]?.id ?? null;
   }
 }
 

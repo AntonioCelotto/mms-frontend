@@ -365,6 +365,5 @@
     }
   };
 
-  loadQuoteInventory();
   if (document.getElementById("app")?.innerHTML) renderApp();
 })();

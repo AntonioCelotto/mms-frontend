@@ -289,6 +289,14 @@
       <button class="mms-auth-logout" type="button" data-auth-logout>Esci</button>
     `;
     bar.querySelector("[data-auth-logout]")?.addEventListener("click", signOut);
+    if (initialLoad && !startupResult?.error && typeof renderApp === "function") {
+      try {
+        window.mmsResetEmptyInventoryDraftCode?.();
+        renderApp();
+      } catch (error) {
+        console.warn("Interfaccia iniziale non aggiornata", error);
+      }
+    }
     if (startupResult?.error) showStartupError();
     else hideStartupLoading();
   }
