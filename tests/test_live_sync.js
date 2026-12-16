@@ -171,6 +171,21 @@ test("unexpected empty inventory never replaces the visible catalog", async () =
   assert.equal(tab.pickerUpdates, 0);
 });
 
+test("first focus catches up if the tab opened in the background", async () => {
+  const tab = harness({ focused: false });
+  assert.deepEqual(tab.calls, []);
+  await advance(tab, 60000);
+  tab.markers.orders = { id: 2 };
+  tab.focused = true;
+  await tab.events.focus();
+  assert.equal(tab.context.appData.orders.length, 2);
+  assert.equal(tab.context.appData.inventory[1].cost, 10);
+  assert.equal(tab.redraws, 0);
+  assert.equal(tab.calls.filter((path) => path === "/api/bootstrap").length, 1);
+  await advance(tab, 30000);
+  assert.equal(tab.calls.filter((path) => path === "/api/bootstrap").length, 1);
+});
+
 test("legacy startup modules remain callable but do not schedule extra reads", async () => {
   const calls = [];
   const context = {

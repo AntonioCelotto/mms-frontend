@@ -4,6 +4,8 @@
   let previous = null;
   let scope = "";
   let generation = 0;
+  let profileStarted = 0;
+  let initialCatchup = false;
   let nextPoll = 0;
   let retryMs = INTERVAL_MS;
   let running = false;
@@ -25,6 +27,7 @@
     try {
       const last = Number(window.localStorage.getItem(key));
       if (last > 0 && last <= now && now - last < INTERVAL_MS) {
+        if (!previous) initialCatchup = true;
         nextPoll = last + INTERVAL_MS;
         return false;
       }
@@ -79,8 +82,12 @@
   async function synchronize(next, isCurrent) {
     if (!next?.orders || !next?.tasks) throw new Error("Versione dati gestionale non valida");
     if (!previous) {
-      previous = next;
-      return;
+      if (!initialCatchup && Date.now() - profileStarted < INTERVAL_MS) {
+        previous = next;
+        return;
+      }
+      // When the first probe was deferred, the startup data may already be stale.
+      previous = {};
     }
 
     const jobs = [];
@@ -138,7 +145,10 @@
     };
     try {
       if (window.navigator?.locks?.request) {
-        await window.navigator.locks.request(key, { ifAvailable: true }, (lock) => lock && poll());
+        await window.navigator.locks.request(key, { ifAvailable: true }, (lock) => {
+          if (lock) return poll();
+          if (!previous && isCurrent()) initialCatchup = true;
+        });
       } else {
         await poll();
       }
@@ -160,6 +170,8 @@
     if (scope === nextScope) return;
     scope = nextScope;
     generation += 1;
+    profileStarted = Date.now();
+    initialCatchup = !isForeground();
     previous = null;
     pendingRender = false;
     nextPoll = 0;
