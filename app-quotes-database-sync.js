@@ -2,6 +2,7 @@
   const QUOTE_DATABASE_API = "/api/quotes";
   let quoteDatabaseLoaded = false;
   let quoteDatabaseLoading = false;
+  let quoteDatabaseRevision = 0;
   let quoteDatabaseSaving = false;
 
   function quoteDatabaseNormalize(quote) {
@@ -81,28 +82,31 @@
     return Boolean(quote?.updatedAt) || status !== "bozza";
   }
 
-  async function quoteDatabaseLoad({ rerender = false, force = false } = {}) {
-    if ((!force && quoteDatabaseLoaded) || quoteDatabaseLoading || quoteDatabaseSaving || typeof quoteListEnsureState !== "function") return;
+  async function quoteDatabaseLoad({ rerender = false, force = false, canApply = () => true } = {}) {
+    if ((!force && quoteDatabaseLoaded) || quoteDatabaseLoading || quoteDatabaseSaving || typeof quoteListEnsureState !== "function") return false;
     quoteDatabaseLoading = true;
+    const revision = quoteDatabaseRevision;
     try {
       quoteListEnsureState();
       const payload = await quoteDatabaseRequest("GET");
-      if (Array.isArray(payload.quotes)) {
-        const remoteQuotes = quoteDatabaseMerge([], payload.quotes);
-        const before = (appState.savedQuotes || []).map((quote) => quote.id).join("|");
-        appState.savedQuotes = remoteQuotes;
-        if (!appState.selectedQuoteId || !remoteQuotes.some((quote) => quote.id === appState.selectedQuoteId)) {
-          appState.selectedQuoteId = remoteQuotes[0]?.id || "";
-        }
-        quoteDatabaseWriteLocal();
-        if (rerender && before !== remoteQuotes.map((quote) => quote.id).join("|") && document.getElementById("app")?.innerHTML) {
-          renderApp();
-        }
+      if (!canApply() || quoteDatabaseSaving || revision !== quoteDatabaseRevision) return false;
+      if (!Array.isArray(payload.quotes)) throw new Error("Risposta preventivi non valida");
+      const remoteQuotes = quoteDatabaseMerge([], payload.quotes);
+      const before = (appState.savedQuotes || []).map((quote) => quote.id).join("|");
+      appState.savedQuotes = remoteQuotes;
+      if (!appState.selectedQuoteId || !remoteQuotes.some((quote) => quote.id === appState.selectedQuoteId)) {
+        appState.selectedQuoteId = remoteQuotes[0]?.id || "";
+      }
+      quoteDatabaseWriteLocal();
+      if (rerender && appState.currentView === "quotes" && before !== remoteQuotes.map((quote) => quote.id).join("|") && document.getElementById("app")?.innerHTML) {
+        renderApp();
       }
       quoteDatabaseLoaded = true;
+      return true;
     } catch (error) {
       console.warn("Storico preventivi database non caricato", error);
       if (force) throw error;
+      return false;
     } finally {
       quoteDatabaseLoading = false;
     }
@@ -112,6 +116,7 @@
     const normalized = quoteDatabaseNormalize(quote);
     if (!normalized || quoteDatabaseSaving) return;
     quoteDatabaseSaving = true;
+    quoteDatabaseRevision += 1;
     try {
       const method = quoteDatabaseShouldPatch(normalized) ? "PATCH" : "POST";
       const payload = await quoteDatabaseRequest(method, { id: normalized.id, quote: quoteDatabaseLightCopy(normalized) });
@@ -166,7 +171,8 @@
   }
 
   window.quoteDatabaseLoad = quoteDatabaseLoad;
-  window.quoteDatabaseRefresh = () => quoteDatabaseLoad({ force: true, rerender: appState.currentView === "quotes" });
+  window.quoteDatabaseRefresh = ({ canApply, rerender = appState.currentView === "quotes" } = {}) =>
+    quoteDatabaseLoad({ force: true, rerender, canApply });
   window.quoteDatabaseSave = quoteDatabaseSave;
   quoteDatabaseLoad({ rerender: true });
 })();

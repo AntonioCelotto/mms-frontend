@@ -32,10 +32,13 @@ function fixture() {
   const appState = { currentView: 'new-order', draftOrder: { client: 'Di prova' }, quoteDiscountDraft: {type: 'percentage', value: '10'},
     quoteArticles: [{name:'Articolo', quantity:'1', cost:'10', materials: Array.from({length:10}, () => material())}] };
   const syncVersions = [1, 2];
-  const sandbox = { appData, appState, window: { addEventListener() {}, mmsAuthProfile: {} }, console,
+  const sandbox = { appData, appState, now: 100000,
+    window: { addEventListener() {}, mmsAuthProfile: { id: 1, access_profile: "commerce" } }, console,
+    Date: { now: () => sandbox.now },
     Option: class { constructor(text, value) { this.text = text; this.value = value; } },
     fetch: async target => ({ ok: true, json: async () => target === '/api/sync-state'
-      ? { inventory: syncVersions.shift() || 2 } : { items: sandbox.nextInventory || appData.inventory } }),
+      ? { orders: { id: 1 }, tasks: { id: 1 }, inventory: { id: syncVersions.shift() || 2 } }
+      : { items: sandbox.nextInventory || appData.inventory } }),
     document: { hidden: false, head: { appendChild() {} }, createElement: () => ({}),
       getElementById: () => null, querySelector: () => null,
       addEventListener(type, cb) { (listen[type] ||= []).push(cb); },
@@ -55,7 +58,7 @@ function fixture() {
 test('3,465-item catalog is never copied into each row; search ranks exact SKU and includes remote-in-list items', () => {
   const f=fixture();
   const markup=f.ctx.renderQuoteMaterialRows(f.appState.quoteArticles[0],0);
-  assert.equal((markup.match(/<option/g)||[]).length, 40); // Source choices and placeholders, not catalog rows.
+  assert.equal((markup.match(/<option/g)||[]).length, 3 * f.appState.quoteArticles[0].materials.length); // Only two source choices and a placeholder per row before a search.
   f.term('tessuto');
   assert.equal(f.select.options.length,31);
   f.term('MMS-30');
@@ -102,6 +105,7 @@ test('catalog updates keep the search bounded and leave existing drafts and hist
   f.load('app-live-sync.js');
   await new Promise(setImmediate);
   f.sandbox.nextInventory=[...f.appData.inventory,{id:7000,name:'Nuovo materiale',sku:'NUOVO-CODICE'}];
+  f.sandbox.now += 30000;
   await f.sandbox.syncTick();
   f.term('NUOVO-CODICE');
   assert.equal(f.select.options.at(-1).value,'7000');

@@ -138,6 +138,5 @@
   }
 
   window.mmsRefreshDatabaseBackedState = refreshDatabaseBackedState;
-  window.setTimeout(refreshDatabaseBackedState, 0);
-  window.setTimeout(refreshDatabaseBackedState, 1200);
+  window.mmsResetEmptyInventoryDraftCode = resetEmptyInventoryDraftCode;
 })();

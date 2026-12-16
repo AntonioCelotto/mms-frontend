@@ -1,6 +1,4 @@
 (function () {
-  const VERSION = "empty-orders-stability-1";
-
   function data() {
     return typeof appData === "object" && appData ? appData : null;
   }
@@ -127,16 +125,5 @@
     };
   }
 
-  async function refreshAfterLoad() {
-    try {
-      await refreshBootstrapEmptyAware();
-      if (typeof renderApp === "function") renderApp();
-    } catch (error) {
-      console.warn(`${VERSION}: refresh iniziale saltato`, error);
-    }
-  }
-
   window.mmsApplyBootstrapPayload = applyBootstrapPayload;
-  window.setTimeout(refreshAfterLoad, 0);
-  window.setTimeout(refreshAfterLoad, 1600);
 })();
